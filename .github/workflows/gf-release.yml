@@ -81,6 +81,8 @@ jobs:
         run: |
           gh workflow run build.yml -R girtsf/toit-envelopes --ref gf \
               -f toit-version="$TOIT_GIT_VERSION" -f upload-release=true \
-              -f build-host=false -f build-cross=false -f variant="$GF_VARIANTS"
+              -f build-host=false -f build-cross=false \
+              -f build-ec618=false -f build-nrf5340=false \
+              -f variant="$GF_VARIANTS"
           gh workflow run gf-release.yml -R girtsf/jaguar --ref gf \
               -f sdk-version="$TOIT_GIT_VERSION"
