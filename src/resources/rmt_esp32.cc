@@ -1073,6 +1073,18 @@ PRIMITIVE(receive) {
 
   auto bytes = in->buffer();
   int received = in->received();
+  if (received == 0) {
+    // Not a normal result: a stale RX-done interrupt from an earlier receive
+    // completed this one before any symbols arrived.
+    // Don't 'realloc' to 0: that frees the buffer and returns null, which looks
+    // like a failed allocation. The retry would then free the buffer again.
+    ByteArray* empty = process->allocate_byte_array(0);
+    if (empty == null) FAIL(ALLOCATION_FAILED);
+    free(bytes);
+    in->set_buffer(null);
+    in->set_received(-1);
+    return empty;
+  }
   bytes = unvoid_cast<uint8*>(realloc(bytes, received));
   if (bytes == null) FAIL(MALLOC_FAILED);
   // In case we run out of memory for the external memory we need to store the
