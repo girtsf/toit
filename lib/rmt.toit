@@ -859,8 +859,9 @@ class In extends Channel_:
   The $min-ns is intended for glitch filtering and is limited to very small values (3200ns).
 
   The $max-signal-count parameter specifies the maximum number of signals that can be
-    received. If not specified, uses the maximum number of signals that can fit into
-    the memory blocks that were specified during construction.
+    received. It must be positive and even, since the hardware stores signals in pairs.
+    If not specified, uses the maximum number of signals that can fit into the memory
+    blocks that were specified during construction.
 
   The $min-ns and $max-ns parameters specify the minimum and maximum duration of a signal
     in nanoseconds. The $max-signal-count parameter specifies the maximum number of signals
@@ -871,13 +872,16 @@ class In extends Channel_:
     hw-signals := memory-blocks_ * BYTES-PER-MEMORY-BLOCK / Signals.BYTES-PER-SIGNAL
     if not max-signal-count: max-signal-count = hw-signals
     if is-reading_: throw "INVALID_STATE"
-    if not 0 <= max-signal-count <= hw-signals: throw "INVALID_ARGUMENT"
+    if not 0 < max-signal-count <= hw-signals: throw "INVALID_ARGUMENT"
+    if max-signal-count % 2 != 0: throw "INVALID_ARGUMENT"
     if not 0 <= min-ns <= max-ns: throw "INVALID_ARGUMENT"
 
-    is-reading_ = true
     state_.clear-state READ-STATE_
     max-bytes := max-signal-count * 2
     rmt-start-receive_ resource_ min-ns max-ns max-bytes
+    // Only set after the primitive succeeded, so a failure doesn't leave the
+    // channel marked as reading.
+    is-reading_ = true
 
   /**
   Reads the signals that have been received.
